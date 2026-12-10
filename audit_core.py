@@ -109,6 +109,30 @@ def check_invariants(events: Iterable[dict[str, Any]],
             findings.append(_finding("I1", terminal_events[0],
                                      f"orphan terminal for tool_call_id {call_id}"))
 
+    # I2: check classification must match its canonical predicate registration.
+    predicate_registrations: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in rows:
+        if event["event_type"] == "predicate.registered":
+            predicate_registrations[(str(event["correlation_id"]), str(event.get("predicate_id", "")))].append(event)
+    for event in rows:
+        if event["event_type"] != "check.registered":
+            continue
+        key = (str(event["correlation_id"]), str(event.get("predicate_id", "")))
+        registrations = [
+            registered for registered in predicate_registrations.get(key, [])
+            if _before(registered, event)
+        ]
+        if len(registrations) != 1:
+            findings.append(_finding(
+                "I2", event,
+                f"check.registered requires exactly one preceding predicate.registered; found {len(registrations)}"
+            ))
+        elif registrations[0].get("predicate_type") != event.get("predicate_type"):
+            findings.append(_finding(
+                "I2", event,
+                "check.registered predicate_type does not match predicate.registered"
+            ))
+
     # M2 and I2: predicate validation must precede check registration and loop start.
     for event in rows:
         if event["event_type"] == "check.registered":
