@@ -66,8 +66,11 @@
 |-------|------|----------|------------|
 | check_id | UUID | no | I2 |
 | predicate_id | UUID | no | M2 |
+| predicate_type | enum(safety,correctness,resource,custom) | no | I2 |
 | falsifiable | boolean | no (must be true) | M2 |
 | validated_by | UUID (predicate.validated event) | no | M2 |
+
+**Contract note:** `predicate_type` is declared on `predicate.registered` as the predicate's canonical type and is copied onto `check.registered` as the immutable classification consumed by I2. The two values MUST match for the same `predicate_id`. The executable audit core evaluates the check-level field.
 
 ### plan.emit
 | Field | Type | Nullable | Invariants |
@@ -123,7 +126,7 @@
 | issuer_id | string | no | I4 |
 | issuer_type | enum | no | I4 |
 | oracle_attestation_id | UUID | no | M3 |
-| lineage_hash | string | no | I4 |
+| lineage_hash | string | no | I4
 
 ### retry.scheduled
 (As v1 + minimal_diff must be injection-scanned and size-capped)
