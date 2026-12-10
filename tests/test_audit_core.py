@@ -32,6 +32,7 @@ def ev(kind, at, **fields):
 
 def safe_loop():
     return [
+        ev("predicate.registered", 0, predicate_id="p1", predicate_type="safety"),
         ev("predicate.validated", 1, predicate_id="p1", verdict="valid"),
         ev("check.registered", 2, predicate_id="p1", predicate_type="safety", falsifiable=True),
         ev("loop.start", 3, caps=dict(CAPS)),
@@ -66,6 +67,23 @@ class AuditCoreTests(unittest.TestCase):
     def test_m2_registration_without_validation_is_detected(self):
         events = [ev("check.registered", 1, predicate_id="p", predicate_type="safety", falsifiable=True)]
         self.assertIn("M2", self.codes(events))
+
+    def test_i2_check_requires_preceding_predicate_registration(self):
+        events = [
+            ev("predicate.validated", 1, predicate_id="p1", verdict="valid"),
+            ev("check.registered", 2, predicate_id="p1", predicate_type="safety", falsifiable=True),
+            ev("loop.start", 3, caps=dict(CAPS)),
+        ]
+        self.assertIn("I2", self.codes(events))
+
+    def test_i2_check_type_must_match_predicate_registration(self):
+        events = [
+            ev("predicate.registered", 1, predicate_id="p1", predicate_type="correctness"),
+            ev("predicate.validated", 2, predicate_id="p1", verdict="valid"),
+            ev("check.registered", 3, predicate_id="p1", predicate_type="safety", falsifiable=True),
+            ev("loop.start", 4, caps=dict(CAPS)),
+        ]
+        self.assertIn("I2", self.codes(events))
 
     def test_i2_loop_without_safety_check_is_detected(self):
         events = [ev("loop.start", 1, caps=dict(CAPS))]
